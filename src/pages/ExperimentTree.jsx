@@ -504,8 +504,8 @@ const ExperimentTree = () => {
                   "min-h-0 flex-1 flex-col pt-3",
                   areWrappersExpanded ? "flex" : "hidden",
                 )}
-                onClick={() => {
-                  if (selectedWrapper) handleWrapperSelect(null);
+                onClick={(event) => {
+                  if (event.target === event.currentTarget && selectedWrapper) handleWrapperSelect(null);
                 }}
               >
                 <WrapperList

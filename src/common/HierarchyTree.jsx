@@ -86,7 +86,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
 
         return (
             <li key={treeDir.key || index}>
-                <div className="flex items-center my-0.5">
+                <div data-tree-selectable className="flex items-center my-0.5">
                     {treeDir.children && treeDir.children.length > 0 ? (
                         <i
                             className={cn(
@@ -111,7 +111,14 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                             }
                         }}
                     >
-                        <i className="fa-solid fa-folder" />
+                        <i
+                            className={cn(
+                                "fa-solid",
+                                treeDir.children && treeDir.children.length > 0
+                                    ? (expandedNodes[treeDir.key] === false ? "fa-folder" : "fa-folder-open")
+                                    : (isSelected ? "fa-folder-open" : "fa-folder"),
+                            )}
+                        />
                         <span className={cn(
                             "px-1 py-[1px] hover:bg-gray-100 rounded",
                             isSelected && "bg-blue-100 hover:bg-blue-200",
@@ -211,7 +218,14 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                         <div className="spinner-border dark:invert" role="status" />
                     </div>
                 ) : (
-                    <div className="h-full overflow-auto custom-scrollbar">
+                    <div
+                        className="h-full overflow-auto custom-scrollbar"
+                        onClick={(event) => {
+                            if (!selectedNode) return;
+                            if (event.target.closest("[data-tree-selectable]")) return;
+                            handleNodeSelect(null);
+                        }}
+                    >
                         <ul
                             className="w-fit min-w-full pr-6 text-sm flex flex-col gap-[0.35rem] py-1 font-thin"
                             style={{
