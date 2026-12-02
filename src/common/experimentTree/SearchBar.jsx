@@ -1,20 +1,23 @@
+import { cn } from "../../services/utils";
+
 /**
  * A filter input component with a clear button.
  *
  * Renders a text input for filtering items, with an optional clear (X) button
- * that appears when the input has a value. Uses the available horizontal space.
+ * that appears when the input has a value.
  *
  * @param {Object} props - Component props.
  * @param {string} props.nameFilter - The current filter value.
  * @param {Function} props.setNameFilter - Callback to update the filter value.
  * @param {string} [props.placeholder] - Placeholder text for the input (defaults to "Filter...").
  * @param {string} [props.clearTitle] - Tooltip text for the clear button (defaults to "Clear filter").
+ * @param {string} [props.customClassName] - Custom class name for styling the container.
  *
  * @returns {JSX.Element} The rendered search bar component.
  */
-const SearchBar = ({ nameFilter, setNameFilter, placeholder, clearTitle }) => {
+const SearchBar = ({ nameFilter, setNameFilter, placeholder, clearTitle, customClassName }) => {
     return (
-        <div className="relative flex-1">
+        <div className={cn(customClassName, "relative")}>
             <input
                 className="form-input w-full h-8 rounded-lg"
                 placeholder={placeholder || "Filter..."}
