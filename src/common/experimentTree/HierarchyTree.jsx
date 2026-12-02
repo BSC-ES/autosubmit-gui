@@ -85,6 +85,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
         );
         const isSelected = selectedNode && selectedNode.key === treeDir.key;
         const hasChildren = treeDir.children && treeDir.children.length > 0;
+        const isExpanded = normalizedFilter ? true : expandedNodes[treeDir.key] !== false;
 
         return (
             <li key={treeDir.key || index}>
@@ -93,7 +94,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                         <i
                             className={cn(
                                 "fa-solid fa-caret-down mr-1 cursor-pointer transition-transform duration-300 ease-in-out",
-                                expandedNodes[treeDir.key] === false && "-rotate-90",
+                                !isExpanded && "-rotate-90",
                             )}
                             onClick={(event) => handleNodeExpand(event, treeDir.key)}
                         />
@@ -105,7 +106,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                         onClick={(event) => {
                             event.stopPropagation();
                             handleNodeSelect(treeDir);
-                            if (hasChildren && expandedNodes[treeDir.key] === false) {
+                            if (hasChildren && !isExpanded) {
                                 handleNodeExpand(event, treeDir.key);
                             }
                         }}
@@ -114,7 +115,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                             className={cn(
                                 "fa-solid",
                                 hasChildren
-                                    ? (expandedNodes[treeDir.key] === false ? "fa-folder" : "fa-folder-open")
+                                    ? (!isExpanded ? "fa-folder" : "fa-folder-open")
                                     : (isSelected ? "fa-folder-open" : "fa-folder"),
                             )}
                         />
@@ -148,7 +149,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                 {hasChildren && (
                     <div className={cn(
                         "ml-6 grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out",
-                        expandedNodes[treeDir.key] === false
+                        !isExpanded
                             ? "grid-rows-[0fr] opacity-0"
                             : "grid-rows-[1fr] opacity-100",
                     )}>
@@ -171,6 +172,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                     setNameFilter={setNameFilter}
                     placeholder="Filter directories..."
                     clearTitle="Clear directory filter"
+                    customClassName="flex-1"
                     onFocus={() => setIsFilterActive(true)}
                     onBlur={() => setIsFilterActive(false)}
                 />
