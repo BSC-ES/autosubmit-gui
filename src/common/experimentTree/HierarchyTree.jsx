@@ -210,13 +210,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                             if (selectedNode) handleNodeSelect(null);
                         }}
                     >
-                        <ul
-                            className="w-fit min-w-full pr-6 text-sm flex flex-col gap-[0.35rem] py-1 font-thin"
-                            style={{
-                                fontFamily: "Helvetica Neue, Helvetica, Arial, sans-serif",
-                                color: "#333",
-                            }}
-                        >
+                        <ul className="w-fit min-w-full pr-6 text-sm flex flex-col gap-[0.35rem] py-1 font-thin text-neutral-800 font-helvetica">
                             {filteredTreeDirs?.length > 0 ? (
                                 renderNodes(filteredTreeDirs)
                             ) : (

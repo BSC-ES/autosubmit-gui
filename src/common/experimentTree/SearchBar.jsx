@@ -14,7 +14,7 @@
  */
 const SearchBar = ({ nameFilter, setNameFilter, placeholder, clearTitle }) => {
     return (
-        <div className="relative">
+        <div className="relative flex-1">
             <input
                 className="form-input w-full h-8 rounded-lg"
                 placeholder={placeholder || "Filter..."}
