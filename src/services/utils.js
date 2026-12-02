@@ -60,8 +60,8 @@ export const STATUS_STYLES = {
   "RUNNING": {
     badge: "badge-status-running"
   },
-  "SOME_COMPLETED": {
-    badge: "badge-status-some-completed"
+  "NOT_COMPLETED": {
+    badge: "badge-status-not-completed"
   },
   "COMPLETED": {
     badge: "badge-status-completed"
