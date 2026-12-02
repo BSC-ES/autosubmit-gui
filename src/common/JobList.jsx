@@ -81,13 +81,7 @@ const JobList = ({ jobs, selection, onSelectionChange, tip }) => {
   };
 
   return (
-    <ul
-      className="text-sm flex flex-col gap-[0.3rem] py-1 font-thin"
-      style={{
-        fontFamily: "Helvetica Neue, Helvetica, Arial, sans-serif",
-        color: "#333",
-      }}
-    >
+    <ul className="text-sm flex flex-col gap-[0.3rem] py-1 font-thin text-neutral-800 font-helvetica">
       {jobs.map((job, index) => {
         const isSelected = selection.jobIds.has(job.name);
 

@@ -72,7 +72,6 @@ const ExperimentTree = () => {
   //   run_id: null,
   //   created: null,
   // });
-  const [areWrappersAvailable, setAreWrappersAvailable] = useState(false);
 
   /**
    * Reads the selected status from the query string.
@@ -179,7 +178,7 @@ const ExperimentTree = () => {
     setSelectedDir(null);
     setSelectedWrapper(wrapper);
     const nextSearchParams = Object.fromEntries(searchParams.entries());
-    nextSearchParams.wrapper = wrapper.wrapper_name;
+    nextSearchParams.wrapper = wrapper.name;
     delete nextSearchParams.date;
     delete nextSearchParams.member;
     delete nextSearchParams.section;
@@ -298,8 +297,7 @@ const ExperimentTree = () => {
     }
 
     setSelectedWrapper({
-      key: wrapper,
-      wrapper_name: wrapper,
+      name: wrapper,
       diff_statuses_counters: jobsCategoryTreeData?.wrapper_tree?.[wrapper] || {},
     });
   }, [jobsCategoryTreeData, wrapper]);
@@ -318,6 +316,7 @@ const ExperimentTree = () => {
 
 
   // Derived values for rendering
+  const areWrappersAvailable = Object.keys(jobsCategoryTreeData?.wrapper_tree ?? {}).length > 0;
   const filteredJobs = jobsData?.jobs || [];
   const etaPanel = activeMonitor ? (
     <ExperimentEtaPanel
@@ -512,7 +511,6 @@ const ExperimentTree = () => {
                   wrapperTree={jobsCategoryTreeData?.wrapper_tree}
                   onWrapperSelect={handleWrapperSelect}
                   selectedWrapper={selectedWrapper}
-                  setAreWrappersAvailable={setAreWrappersAvailable}
                 />
               </div>
             </section>
@@ -644,7 +642,7 @@ const ExperimentTree = () => {
               {selectedWrapper && (
                 <div className="flex shrink-0 items-center py-0.5 px-4 text-sm bg-neutral-100 border-t">
                   <p className="m-0 flex items-center gap-1">
-                    Wrappers <i className="fa-solid fa-chevron-right text-xs" /> {selectedWrapper.wrapper_name}
+                    Wrappers <i className="fa-solid fa-chevron-right text-xs" /> {selectedWrapper.name}
                   </p>
                   {!isJobsFetching && jobsCountLabel}
                 </div>
