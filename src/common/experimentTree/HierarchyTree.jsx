@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useMemo, useState } from "react";
-import useHierarchyTree from "../hooks/useHierarchyTree";
-import { cn } from "../services/utils";
+import useHierarchyTree from "../../hooks/useHierarchyTree";
+import SearchBar from "./SearchBar";
+import { cn } from "../../services/utils";
 
 /**
  * Displays a navigable hierarchical representation of the workflow.
@@ -164,28 +165,15 @@ const HierarchyTree = forwardRef(function HierarchyTree(
 
     return (
         <>
-            <div className="flex items-center mb-4 gap-2">
-                <div className="relative min-w-0 flex-1">
-                    <input
-                        className="form-input w-full h-8 rounded-lg"
-                        placeholder="Filter directories..."
-                        value={nameFilter}
-                        onFocus={() => setIsFilterActive(true)}
-                        onBlur={() => setIsFilterActive(false)}
-                        onChange={(event) => setNameFilter(event.target.value)}
-                    />
-                    {nameFilter && (
-                        <button
-                            type="button"
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800"
-                            title="Clear directory filter"
-                            aria-label="Clear directory filter"
-                            onClick={() => setNameFilter("")}
-                        >
-                            <i className="fa-solid fa-xmark" />
-                        </button>
-                    )}
-                </div>
+            <div className="flex items-center gap-2">
+                <SearchBar
+                    nameFilter={nameFilter}
+                    setNameFilter={setNameFilter}
+                    placeholder="Filter directories..."
+                    clearTitle="Clear directory filter"
+                    onFocus={() => setIsFilterActive(true)}
+                    onBlur={() => setIsFilterActive(false)}
+                />
                 <div className={cn(
                     "flex items-center gap-2 overflow-hidden whitespace-nowrap transition-[max-width,transform,opacity] duration-200 ease-in-out",
                     !nameFilter && !isFilterActive
@@ -210,7 +198,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                     </button>
                 </div>
             </div>
-            <div className="relative flex-1 min-h-0">
+            <div className="relative flex-1 min-h-0 mt-4">
                 {!treeDirs && isTreeFetching ? (
                     <div className="absolute inset-0 z-20 flex items-center justify-center bg-white">
                         <div className="spinner-border dark:invert" role="status" />

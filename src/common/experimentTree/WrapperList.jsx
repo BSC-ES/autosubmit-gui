@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
-import { cn } from "../services/utils";
+import SearchBar from "./SearchBar";
+import { cn } from "../../services/utils";
 
 /**
  * Normalized wrapper used by the list.
@@ -47,27 +48,13 @@ const WrapperList = ({ wrapperTree, onWrapperSelect, selectedWrapper, setAreWrap
 
     return (
         <>
-            <div className="flex items-center mb-4 gap-2">
-                <div className="relative min-w-0 flex-1">
-                    <input
-                        className="form-input w-full h-8 rounded-lg"
-                        placeholder="Filter wrappers..."
-                        value={nameFilter}
-                        onChange={(event) => setNameFilter(event.target.value)}
-                    />
-                    {nameFilter && (
-                        <button
-                            type="button"
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800"
-                            title="Clear wrapper filter"
-                            onClick={() => setNameFilter("")}
-                        >
-                            <i className="fa-solid fa-xmark" />
-                        </button>
-                    )}
-                </div>
-            </div>
-            <div className="relative flex-1 min-h-0">
+            <SearchBar
+                nameFilter={nameFilter}
+                setNameFilter={setNameFilter}
+                placeholder="Filter wrappers..."
+                clearTitle="Clear wrapper filter"
+            />
+            <div className="relative flex-1 min-h-0 mt-4">
                 <div
                     className="h-full overflow-auto custom-scrollbar"
                     onClick={() => {

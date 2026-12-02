@@ -10,8 +10,8 @@ import ExperimentEtaPanel from "../common/ExperimentEtaPanel";
 import { cn, JOB_STATUSES } from "../services/utils";
 import FetchJobDetailCard from "../common/FetchJobDetailCard";
 import JobList from "../common/JobList";
-import HierarchyTree from "../common/HierarchyTree";
-import WrapperList from "../common/WrapperList";
+import HierarchyTree from "../common/experimentTree/HierarchyTree";
+import WrapperList from "../common/experimentTree/WrapperList";
 import Paginator from "../common/Paginator";
 import DragableSeparator from "../common/DragableSeparator";
 
