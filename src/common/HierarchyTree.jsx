@@ -3,7 +3,7 @@ import useHierarchyTree from "../hooks/useHierarchyTree";
 import { cn } from "../services/utils";
 
 /**
- * Displays a selectable, expandable hierarchical representation of the workflow.
+ * Displays a navigable hierarchical representation of the workflow.
  *
  * @param {Object} props Component properties.
  * @param {Function} props.onNodeSelect Callback for when a directory is selected.
@@ -83,11 +83,12 @@ const HierarchyTree = forwardRef(function HierarchyTree(
             0,
         );
         const isSelected = selectedNode && selectedNode.key === treeDir.key;
+        const hasChildren = treeDir.children && treeDir.children.length > 0;
 
         return (
             <li key={treeDir.key || index}>
-                <div data-tree-selectable className="flex items-center my-0.5">
-                    {treeDir.children && treeDir.children.length > 0 ? (
+                <div className="flex items-center my-0.5">
+                    {hasChildren ? (
                         <i
                             className={cn(
                                 "fa-solid fa-caret-down mr-1 cursor-pointer transition-transform duration-300 ease-in-out",
@@ -101,12 +102,9 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                     <div
                         className="flex items-center gap-2 cursor-pointer"
                         onClick={(event) => {
+                            event.stopPropagation();
                             handleNodeSelect(treeDir);
-                            if (
-                                treeDir.children
-                                && treeDir.children.length > 0
-                                && expandedNodes[treeDir.key] === false
-                            ) {
+                            if (hasChildren && expandedNodes[treeDir.key] === false) {
                                 handleNodeExpand(event, treeDir.key);
                             }
                         }}
@@ -114,7 +112,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                         <i
                             className={cn(
                                 "fa-solid",
-                                treeDir.children && treeDir.children.length > 0
+                                hasChildren
                                     ? (expandedNodes[treeDir.key] === false ? "fa-folder" : "fa-folder-open")
                                     : (isSelected ? "fa-folder-open" : "fa-folder"),
                             )}
@@ -132,7 +130,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                                 "badge text-[0.7rem] text-nowrap",
                                 (treeDir.diff_statuses_counters?.COMPLETED || 0) === counter
                                     ? "badge-status-completed"
-                                    : "badge-status-some-completed",
+                                    : "badge-status-not-completed",
                             )}>
                                 {treeDir.diff_statuses_counters?.COMPLETED || 0} / {counter} COMPLETED
                             </span>
@@ -146,7 +144,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                         ))}
                     </div>
                 </div>
-                {treeDir.children && treeDir.children.length > 0 && (
+                {hasChildren && (
                     <div className={cn(
                         "ml-6 grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out",
                         expandedNodes[treeDir.key] === false
@@ -220,10 +218,8 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                 ) : (
                     <div
                         className="h-full overflow-auto custom-scrollbar"
-                        onClick={(event) => {
-                            if (!selectedNode) return;
-                            if (event.target.closest("[data-tree-selectable]")) return;
-                            handleNodeSelect(null);
+                        onClick={() => {
+                            if (selectedNode) handleNodeSelect(null);
                         }}
                     >
                         <ul

@@ -68,7 +68,12 @@ const WrapperList = ({ wrapperTree, onWrapperSelect, selectedWrapper, setAreWrap
                 </div>
             </div>
             <div className="relative flex-1 min-h-0">
-                <div className="h-full overflow-auto custom-scrollbar">
+                <div
+                    className="h-full overflow-auto custom-scrollbar"
+                    onClick={() => {
+                        if (selectedWrapper) onWrapperSelect(null);
+                    }}
+                >
                     <ul
                         className="w-fit min-w-full pr-6 text-sm flex flex-col gap-[0.35rem] py-1 font-thin"
                         style={{
@@ -89,7 +94,10 @@ const WrapperList = ({ wrapperTree, onWrapperSelect, selectedWrapper, setAreWrap
                                     <li
                                         key={wrapper.wrapper_name}
                                         className="flex items-start gap-2 mx-2"
-                                        onClick={() => onWrapperSelect?.(wrapper)}
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            onWrapperSelect?.(wrapper);
+                                        }}
                                     >
                                         <i className="fa-solid fa-layer-group mt-1 text-primary" />
                                         <div className="bg-primary-400 text-white px-1.5 rounded-full text-[0.65rem]">
@@ -109,7 +117,7 @@ const WrapperList = ({ wrapperTree, onWrapperSelect, selectedWrapper, setAreWrap
                                                     "badge text-[0.7rem] text-nowrap",
                                                     (wrapper.diff_statuses_counters?.COMPLETED || 0) === counter
                                                         ? "badge-status-completed"
-                                                        : "badge-status-some-completed",
+                                                        : "badge-status-not-completed",
                                                 )}>
                                                     {wrapper.diff_statuses_counters?.COMPLETED || 0} / {counter} COMPLETED
                                                 </span>
