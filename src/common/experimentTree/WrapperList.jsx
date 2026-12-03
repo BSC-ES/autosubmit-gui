@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
-import SearchBar from "./SearchBar";
 import { cn } from "../../services/utils";
+import SearchBar from "./SearchBar";
+import StatusBadges from "./StatusBadges";
 
 /**
  * Normalized wrapper used by the list.
  * @typedef {Object} Wrapper
- * @property {string} name
- * @property {Object<string, number>} diff_statuses_counters
+ * @property {string} name Wrapper name.
+ * @property {Object<string, number>|null} diff_statuses_counters Status names mapped to their counts.
  */
 
 /**
@@ -22,7 +23,6 @@ import { cn } from "../../services/utils";
 const WrapperItem = ({ wrapper, isSelected, onWrapperSelect }) => {
     const counters = wrapper.diff_statuses_counters || {};
     const counter = Object.values(counters).reduce((acc, count) => acc + count, 0);
-    const completed = counters.COMPLETED || 0;
 
     return (
         <li
@@ -36,42 +36,26 @@ const WrapperItem = ({ wrapper, isSelected, onWrapperSelect }) => {
             <div className="bg-primary-400 text-white px-1.5 rounded-full text-[0.65rem]">
                 {counter}
             </div>
-            <div className="min-w-0">
+            <div>
                 <div className={cn(
-                    "w-fit px-1 py-[1px] hover:bg-gray-100 rounded cursor-pointer select-none",
+                    "px-1 py-[1px] hover:bg-gray-100 rounded cursor-pointer select-none",
                     isSelected && "bg-blue-100 hover:bg-blue-200",
                 )}>
                     {wrapper.name}
                 </div>
             </div>
-            <div className="flex items-center gap-1 ml-2">
-                {counter > 0 && (
-                    <span className={cn(
-                        "badge text-[0.7rem] text-nowrap",
-                        completed === counter ? "badge-status-completed" : "badge-status-not-completed",
-                    )}>
-                        {completed} / {counter} COMPLETED
-                    </span>
-                )}
-                {Object.entries(counters).map(([status, count]) => (
-                    count > 0 && ["RUNNING", "QUEUING", "FAILED"].includes(status) && (
-                        <span key={status} className={`badge badge-status-${status.toLowerCase()} text-[0.7rem] text-nowrap`}>
-                            {count} {status}
-                        </span>
-                    )
-                ))}
-            </div>
+            <StatusBadges counters={counters} />
         </li>
     );
 };
 
 /**
- * Renders a filterable list of wrappers and their status counters.
+ * Renders a filterable list of wrappers and their status counters by their normalized names.
  *
  * @param {Object} props Component properties.
- * @param {Object} props.wrapperTree Wrapper names mapped to their status counters.
- * @param {(wrapper: Wrapper) => void} props.onWrapperSelect Callback invoked when a wrapper is selected.
- * @param {Wrapper} [props.selectedWrapper] Currently selected wrapper.
+ * @param {Object<string, Object<string, number>|null>|null} props.wrapperTree Wrapper names mapped to their status counters.
+ * @param {(wrapper: Wrapper|null) => void} props.onWrapperSelect Callback invoked when a wrapper is selected.
+ * @param {Wrapper|null} [props.selectedWrapper] Currently selected wrapper.
  * 
  * @returns {JSX.Element} The wrapper list component.
  */
