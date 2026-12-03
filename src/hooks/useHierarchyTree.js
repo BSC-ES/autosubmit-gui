@@ -1,7 +1,6 @@
 import { useState, useMemo } from "react";
 
 const useHierarchyTree = ({
-  onNodeSelect,
   jobsCategoryTreeData,
   isTreeFetching,
   refetchTree,
@@ -139,12 +138,6 @@ const useHierarchyTree = ({
 
   const [expandedNodes, setExpandedNodes] = useState({});
 
-  const handleNodeSelect = (node) => {
-    if (onNodeSelect) {
-      onNodeSelect(node);
-    }
-  };
-
   const handleNodeExpand = (event, nodeKey) => {
     event.stopPropagation();
     setExpandedNodes((current) => ({
@@ -182,7 +175,6 @@ const useHierarchyTree = ({
     isTreeFetching,
     refetchTree,
     expandedNodes,
-    handleNodeSelect,
     handleNodeExpand,
     handleAllNodesExpand,
   };

@@ -1,5 +1,3 @@
-import { cn } from "../../services/utils";
-
 /**
  * A filter input component with a clear button.
  *
@@ -11,13 +9,12 @@ import { cn } from "../../services/utils";
  * @param {Function} props.setNameFilter - Callback to update the filter value.
  * @param {string} [props.placeholder] - Placeholder text for the input (defaults to "Filter...").
  * @param {string} [props.clearTitle] - Tooltip text for the clear button (defaults to "Clear filter").
- * @param {string} [props.customClassName] - Custom class name for styling the container.
  *
  * @returns {JSX.Element} The rendered search bar component.
  */
-const SearchBar = ({ nameFilter, setNameFilter, placeholder, clearTitle, customClassName }) => {
+const SearchBar = ({ nameFilter, setNameFilter, placeholder, clearTitle }) => {
     return (
-        <div className={cn(customClassName, "relative")}>
+        <div className="relative">
             <input
                 className="form-input w-full h-8 rounded-lg"
                 placeholder={placeholder || "Filter..."}
