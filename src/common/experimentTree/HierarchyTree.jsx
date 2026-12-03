@@ -4,25 +4,18 @@ import { cn } from "../../services/utils";
 import SearchBar from "./SearchBar";
 import StatusBadges from "./StatusBadges";
 
-/**
- * Directory node displayed by the hierarchy tree.
- * @typedef {Object} TreeDir
- * @property {string} key Unique identifier of the node.
- * @property {string} title Display name of the node.
- * @property {TreeDir[]} [children] Child nodes.
- * @property {Object<string, number>|null} [diff_statuses_counters] Status names mapped to their counts.
- */
+/** @typedef {import("../../hooks/useHierarchyTree").TreeNode} TreeNode */
 
 /**
  * Renders a directory node, its status badges and, recursively, its children.
  *
  * @param {Object} props Component properties.
- * @param {TreeDir} props.node Directory node to render.
+ * @param {TreeNode} props.node Directory node to render.
  * @param {string} [props.selectedKey] Key of the currently selected node.
  * @param {Object<string, boolean>} props.expandedNodes Expanded state by node key.
  * @param {boolean} props.forceExpanded Whether to ignore the collapsed state (e.g. while filtering).
- * @param {(node: TreeDir|null) => void} props.onNodeSelect Callback invoked when the node is clicked.
- * @param {(event: React.SyntheticEvent, key: string) => void} props.onNodeExpand Callback to toggle a node's expanded state.
+ * @param {(node: TreeNode|null) => void} props.onNodeSelect Callback invoked when the node is clicked.
+ * @param {(key: string) => void} props.onNodeExpand Callback to toggle a node's expanded state.
  *
  * @returns {JSX.Element} The directory node.
  */
@@ -135,9 +128,9 @@ const ToolbarButton = ({ collapse = false, onAllNodesExpand }) => {
  * Displays a navigable hierarchical representation of the workflow.
  *
  * @param {Object} props Component properties.
- * @param {(node: TreeDir|null) => void} props.onNodeSelect Callback invoked when a directory is selected, or with null when the selection is cleared.
- * @param {TreeDir|null} props.selectedNode Currently selected directory.
- * @param {TreeDir[]} props.jobsCategoryTreeData Category hierarchy data.
+ * @param {(node: TreeNode|null) => void} props.onNodeSelect Callback invoked when a directory is selected, or with null when the selection is cleared.
+ * @param {TreeNode|null} props.selectedNode Currently selected directory.
+ * @param {TreeNode[]} props.jobsCategoryTreeData Category hierarchy data.
  * @param {boolean} [props.isTreeFetching] Whether the hierarchy is loading.
  * @param {() => void} [props.refetchTree] Function used to refresh the hierarchy.
  * @param {React.Ref<{ refetchTree: () => void }>} ref Exposes the tree refresh method to the parent.
@@ -149,7 +142,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
     ref,
 ) {
     const {
-        treeDirs,
+        treeNodes,
         expandedNodes,
         handleNodeExpand,
         handleAllNodesExpand
@@ -164,14 +157,14 @@ const HierarchyTree = forwardRef(function HierarchyTree(
     const [nameFilter, setNameFilter] = useState("");
     const [isFilterActive, setIsFilterActive] = useState(false);
     const normalizedFilter = nameFilter.trim().toLowerCase();
-    const filteredTreeDirs = useMemo(() => {
-        if (!treeDirs || !normalizedFilter) return treeDirs;
+    const filteredTreeNodes = useMemo(() => {
+        if (!treeNodes || !normalizedFilter) return treeNodes;
 
         /**
          * Keeps matching nodes and their ancestors in the filtered hierarchy.
          *
-         * @param {TreeDir[]} nodes Nodes to filter.
-         * @returns {TreeDir[]} Filtered nodes.
+         * @param {TreeNode[]} nodes Nodes to filter.
+         * @returns {TreeNode[]} Filtered nodes.
          */
         const filterNodes = (nodes = []) => nodes
             .map((node) => {
@@ -184,8 +177,8 @@ const HierarchyTree = forwardRef(function HierarchyTree(
             })
             .filter(Boolean);
 
-        return filterNodes(treeDirs);
-    }, [normalizedFilter, treeDirs]);
+        return filterNodes(treeNodes);
+    }, [normalizedFilter, treeNodes]);
 
     return (
         <>
@@ -211,7 +204,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                 </div>
             </div>
             <div className="relative flex-1 min-h-0 mt-4">
-                {!treeDirs && isTreeFetching ? (
+                {!treeNodes && isTreeFetching ? (
                     <div className="absolute inset-0 z-20 flex items-center justify-center bg-white">
                         <div className="spinner-border dark:invert" role="status" />
                     </div>
@@ -223,8 +216,8 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                         }}
                     >
                         <ul className="w-fit min-w-full pr-6 text-sm flex flex-col gap-[0.35rem] py-1 font-thin text-neutral-800 font-helvetica">
-                            {filteredTreeDirs?.length > 0 ? (
-                                filteredTreeDirs.map((node) => (
+                            {filteredTreeNodes?.length > 0 ? (
+                                filteredTreeNodes.map((node) => (
                                     <TreeNode
                                         key={node.key}
                                         node={node}
