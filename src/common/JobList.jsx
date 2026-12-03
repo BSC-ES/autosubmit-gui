@@ -81,15 +81,25 @@ const JobList = ({ jobs, selection, onSelectionChange, tip }) => {
   };
 
   return (
-    <ul className="text-sm flex flex-col gap-[0.3rem] py-1 font-thin text-neutral-800 font-helvetica">
+    <ul
+      className="text-sm flex flex-col gap-[0.3rem] py-1 font-thin text-neutral-800 font-helvetica"
+      onClick={() => {
+        if (selection.jobIds.size > 0) {
+          onSelectionChange({ jobIds: new Set(), lastClickedIndex: null });
+        }
+      }}
+    >
       {jobs.map((job, index) => {
         const isSelected = selection.jobIds.has(job.name);
 
         return (
           <li
             key={job.name}
-            className="flex gap-3 mx-6"
-            onClick={(event) => handleJobClick(index, job.name, event)}
+            className="flex gap-3 mx-6 w-fit"
+            onClick={(event) => {
+                event.stopPropagation();
+                handleJobClick(index, job.name, event);
+            }}
           >
             <span>
               <i className="fa-regular fa-circle text-primary" />
