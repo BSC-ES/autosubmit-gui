@@ -145,27 +145,15 @@ const ToolbarButton = ({ collapse = false, onAllNodesExpand }) => {
  * @returns {JSX.Element} The hierarchy tree UI.
  */
 const HierarchyTree = forwardRef(function HierarchyTree(
-    {
-        onNodeSelect,
-        selectedNode,
-        jobsCategoryTreeData,
-        isTreeFetching: providedTreeFetching,
-        refetchTree: providedRefetchTree,
-    },
+    { onNodeSelect, selectedNode, jobsCategoryTreeData, isTreeFetching, refetchTree },
     ref,
 ) {
     const {
         treeDirs,
-        isTreeFetching,
-        refetchTree,
         expandedNodes,
         handleNodeExpand,
-        handleAllNodesExpand,
-    } = useHierarchyTree({
-        jobsCategoryTreeData,
-        isTreeFetching: providedTreeFetching,
-        refetchTree: providedRefetchTree,
-    });
+        handleAllNodesExpand
+    } = useHierarchyTree({ jobsCategoryTreeData });
 
     useImperativeHandle(
         ref,
