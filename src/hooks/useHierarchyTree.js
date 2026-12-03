@@ -39,7 +39,7 @@ const countJobs = (counters) => Object.values(counters).reduce((total, count) =>
  * @param {Object} treeData Tree data grouped by startdate, member and chunk.
  * @returns {TreeNode[]} The hierarchy tree nodes.
  */
-const buildTreeDirs = (treeData) =>
+const buildTreeNodes = (treeData) =>
   Object.entries(treeData).map(([date, members]) => {
     const memberNodes = [];
     let dateCounters = {};
@@ -102,15 +102,15 @@ const buildTreeDirs = (treeData) =>
  * @param {Object} params Hook parameters.
  * @param {Object|null} params.jobsCategoryTreeData Response containing `category_tree`.
  * @returns {{
- *   treeDirs: TreeNode[]|null,
+ *   treeNodes: TreeNode[]|null,
  *   expandedNodes: Object<string, boolean>,
- *   handleNodeExpand: (event: React.SyntheticEvent, nodeKey: string) => void,
- *   handleAllNodesExpand: (event: React.SyntheticEvent, expand: boolean) => void,
+ *   handleNodeExpand: (nodeKey: string) => void,
+ *   handleAllNodesExpand: (expand: boolean) => void,
  * }} Tree data and expansion handlers.
  */
 const useHierarchyTree = ({ jobsCategoryTreeData }) => {
-  const treeDirs = useMemo(
-    () => (jobsCategoryTreeData?.category_tree ? buildTreeDirs(jobsCategoryTreeData.category_tree) : null),
+  const treeNodes = useMemo(
+    () => (jobsCategoryTreeData?.category_tree ? buildTreeNodes(jobsCategoryTreeData.category_tree) : null),
     [jobsCategoryTreeData],
   );
 
@@ -119,11 +119,9 @@ const useHierarchyTree = ({ jobsCategoryTreeData }) => {
   /**
    * Toggles one node. Nodes are expanded by default, so the first toggle collapses it.
    *
-   * @param {React.SyntheticEvent} event Click event (its propagation is stopped).
    * @param {string} nodeKey Key of the node to toggle.
    */
-  const handleNodeExpand = (event, nodeKey) => {
-    event.stopPropagation();
+  const handleNodeExpand = (nodeKey) => {
     setExpandedNodes((current) => ({
       ...current,
       [nodeKey]: current[nodeKey] === false,
@@ -133,12 +131,10 @@ const useHierarchyTree = ({ jobsCategoryTreeData }) => {
   /**
    * Expands or collapses every node that has children.
    *
-   * @param {React.SyntheticEvent} event Click event (its propagation is stopped).
    * @param {boolean} expand True to expand all nodes, false to collapse them.
    */
-  const handleAllNodesExpand = (event, expand) => {
-    event.stopPropagation();
-    if (!treeDirs) return;
+  const handleAllNodesExpand = (expand) => {
+    if (!treeNodes) return;
 
     const nodesToExpand = {};
     const collectExpandable = (nodes) => {
@@ -150,12 +146,12 @@ const useHierarchyTree = ({ jobsCategoryTreeData }) => {
       });
     };
 
-    collectExpandable(treeDirs);
+    collectExpandable(treeNodes);
     setExpandedNodes(nodesToExpand);
   };
 
   return {
-    treeDirs,
+    treeNodes,
     expandedNodes,
     handleNodeExpand,
     handleAllNodesExpand,
