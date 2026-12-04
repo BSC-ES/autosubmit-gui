@@ -3,4 +3,4 @@ pydata-sphinx-theme==0.24.*
 sphinx==5.*
 sphinx-autobuild==2021.3.*
 sphinx_rtd_theme
-sphinx-reredirects==0.1.*
+sphinx-reredirects==1.1.*
