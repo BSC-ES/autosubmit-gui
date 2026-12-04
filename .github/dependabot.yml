@@ -70,7 +70,24 @@ updates:
       day: "monday"
       time: "08:00"
       timezone: "Europe/Madrid"
+    open-pull-requests-limit: 10
     commit-message:
       prefix: "[Dependency update] "
     labels:
       - "dependencies"
+    groups:
+      # Group minor and patch updates into one PR, as npm does. Majors
+      # stay separate so each can be tested on its own.
+      general-updates:
+        applies-to: "version-updates"
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+      # Security updates, which ignore the interval setting.
+      security:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
