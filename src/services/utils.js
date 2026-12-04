@@ -127,3 +127,11 @@ export const parseLogPath = (logfile) => {
   const logFileName = logPathSplit.pop();
   return logFileName;
 };
+
+export const calcRunTime = (start, end) => {
+  if (!start || !end) return "-";
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  const diffMs = endDate - startDate;
+  return diffMs / 1000; // return in seconds
+};
