@@ -34,7 +34,7 @@ const TreeNode = ({ node, selectedKey, expandedNodes, forceExpanded, onNodeSelec
                             "fa-solid fa-caret-down mr-1 cursor-pointer transition-transform duration-300 ease-in-out",
                             !isExpanded && "-rotate-90",
                         )}
-                        onClick={(event) => onNodeExpand(event, node.key)}
+                        onClick={() => onNodeExpand(node.key)}
                     />
                 ) : (
                     <span className="fa-solid mr-1 opacity-0" />
@@ -45,7 +45,7 @@ const TreeNode = ({ node, selectedKey, expandedNodes, forceExpanded, onNodeSelec
                         event.stopPropagation();
                         onNodeSelect(node);
                         if (hasChildren && !isExpanded) {
-                            onNodeExpand(event, node.key);
+                            onNodeExpand(node.key);
                         }
                     }}
                 >
@@ -99,7 +99,7 @@ const TreeNode = ({ node, selectedKey, expandedNodes, forceExpanded, onNodeSelec
  *
  * @param {Object} props Component properties.
  * @param {boolean} [props.collapse] Whether the button collapses (true) or expands (false) the nodes.
- * @param {(event: React.SyntheticEvent, expand: boolean) => void} props.onAllNodesExpand Callback to expand or collapse all nodes.
+ * @param {(expand: boolean) => void} props.onAllNodesExpand Callback to expand or collapse all nodes.
  *
  * @returns {JSX.Element} The toolbar button.
  */
@@ -115,7 +115,7 @@ const ToolbarButton = ({ collapse = false, onAllNodesExpand }) => {
                     ? "bg-secondary-50 text-secondary hover:bg-secondary-100 active:bg-secondary-200"
                     : "bg-primary-50 text-primary hover:bg-primary-100 active:bg-primary-200",
             )}
-            onClick={(event) => onAllNodesExpand(event, !collapse)}
+            onClick={() => onAllNodesExpand(!collapse)}
             title={title}
             aria-label={title}
         >
