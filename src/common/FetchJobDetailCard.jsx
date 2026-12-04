@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { autosubmitApiV4 } from "../services/autosubmitApiV4";
+import { calcRunTime } from "../services/utils";
 import JobDetailCardLayout from "./JobDetailCardLayout";
 import * as Tooltip from "@radix-ui/react-tooltip";
 
@@ -38,14 +39,6 @@ const calculateChunkDates = (date, currentChunk, chunkUnit, chunkSize = 1) => {
   };
 
   return [formatDate(startDate), formatDate(endDate)];
-};
-
-export const calcRunTime = (start, end) => {
-  if (!start || !end) return "-";
-  const startDate = new Date(start);
-  const endDate = new Date(end);
-  const diffMs = endDate - startDate;
-  return diffMs / 1000; // return in seconds
 };
 
 const calcYPS = (chunkUnit, chunkSize) => {

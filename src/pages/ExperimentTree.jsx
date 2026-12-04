@@ -40,15 +40,15 @@ const ExperimentTree = () => {
 
   /** Creates the initial job selection state. */
   const createEmptySelection = () => ({
-    jobIds: new Set(),
-    lastClickedIndex: 0,
+    jobNames: new Set(),
+    lastClickedJob: null,
   });
 
-  /** Clear the last clicked index of a selection. */
-  const clearLastClickedIndex = () => {
+  /** Clear the last clicked job of a selection. */
+  const clearLastClickedJob = () => {
     setSelection(prev => ({
       ...prev,
-      lastClickedIndex: 0,
+      lastClickedJob: null,
     }));
   };
 
@@ -309,9 +309,9 @@ const ExperimentTree = () => {
     setSelection(createEmptySelection());
   }, [routeParams.expid]);
 
-  /** Clears the last clicked index of a selection when the context changes. */
+  /** Clears the last clicked job of a selection when the context changes. */
   useEffect(() => {
-    clearLastClickedIndex();
+    clearLastClickedJob();
   }, [routeParams.expid, selectedDir, selectedWrapper, currentPage, pageSize, jobName]);
 
 
@@ -656,22 +656,22 @@ const ExperimentTree = () => {
         {etaPanel}
       </div>
 
-      {selection.jobIds.size > 0 && (
+      {selection.jobNames.size > 0 && (
         <BottomPanel
           title={
-            selection.jobIds.size === 1
-              ? selection.jobIds.values().next().value
-              : `${selection.jobIds.size} jobs selected`
+            selection.jobNames.size === 1
+              ? selection.jobNames.values().next().value
+              : `${selection.jobNames.size} jobs selected`
           }
           onClose={() => setSelection(createEmptySelection())}
-          allowTitleCopy={selection.jobIds.size === 1}
+          allowTitleCopy={selection.jobNames.size === 1}
         >
           <div className="flex flex-col gap-3">
-            {selection.jobIds.size === 1 && (
+            {selection.jobNames.size === 1 && (
               <FetchJobDetailCard
                 ref={fetchJobDetailCardRef}
                 expid={routeParams.expid}
-                jobName={selection.jobIds.values().next().value}
+                jobName={selection.jobNames.values().next().value}
               />
             )}
 
@@ -682,7 +682,7 @@ const ExperimentTree = () => {
               </button>
             </div>
             <ChangeStatusModal
-              selectedJobs={Array.from(selection.jobIds)}
+              selectedJobs={Array.from(selection.jobNames)}
               show={showModal}
               onHide={toggleModal}
               expid={routeParams.expid}
