@@ -3,6 +3,10 @@
   display: none;
 }
 
+.bd-header :is(.navbar-header-items, .bd-header__inner) {
+    padding: 0 1rem;
+}
+
 .landing-shadow {
   -webkit-box-shadow: -2px 24px 33px -2px rgba(0, 0, 0, 0.16);
   -moz-box-shadow: -2px 24px 33px -2px rgba(0, 0, 0, 0.16);
