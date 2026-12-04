@@ -3,7 +3,7 @@
 # -- Project information
 
 project = "Autosubmit GUI"
-copyright = "2024, Barcelona Supercomputing Center, BSC"
+copyright = "2026, Barcelona Supercomputing Center, BSC"
 author = "Barcelona Supercomputing Center"
 
 release = "4.0.0"
