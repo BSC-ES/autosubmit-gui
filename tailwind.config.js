@@ -65,6 +65,9 @@ export default {
           '50%': { opacity: "0.7" }
         }
       },
+      fontFamily: {
+        helvetica: ['Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
+      },
     },
   },
   darkMode: "class",
