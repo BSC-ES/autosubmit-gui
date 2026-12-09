@@ -30,13 +30,14 @@ import TopAnnouncement from "./TopAnnouncement";
 import UserMetricsPage from "../pages/UserMetricsPage";
 import CreateNewExperimentPage from "../pages/CreateNewExperiment";
 import ExperimentGetStarted from "../pages/ExperimentGetStarted";
+import ProtectedRoute from "../common/ProtectedRoute";
 
 const router = createBrowserRouter(
   [
     {
       path: "/",
       element: (
-        <>
+        <ProtectedRoute>
           <TopAnnouncement />
           <main className="container flex flex-col min-h-screen w-screen px-6">
             <Navbar />
@@ -45,7 +46,7 @@ const router = createBrowserRouter(
             <Outlet />
             <Footer />
           </main>
-        </>
+        </ProtectedRoute>
       ),
       errorElement: <Navigate to={"/404"} replace />,
       children: [
