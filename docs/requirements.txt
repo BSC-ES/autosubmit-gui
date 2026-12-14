@@ -1,5 +1,5 @@
 livereload
-pydata-sphinx-theme==0.24.*
+pydata-sphinx-theme==0.25.*
 sphinx==9.*
 sphinx-autobuild==2025.8.*
 sphinx_rtd_theme
