@@ -1,57 +1,30 @@
-import { Fragment, useEffect } from "react";
+import { Fragment } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { authActions } from "../store/authSlice";
 import { autosubmitApiV4 } from "../services/autosubmitApiV4";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AUTHENTICATION } from "../consts";
 import { Menu, Transition } from "@headlessui/react";
 import { cn } from "../services/utils";
-import { DotLoader } from "./Loaders";
 
 const AuthBadge = () => {
   const authState = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const token = localStorage.getItem("token");
-  const { data, isError, isFetching, refetch } =
-    autosubmitApiV4.endpoints.verifyToken.useQuery();
-
-  useEffect(() => {
-    if (AUTHENTICATION && !token) {
-      dispatch(authActions.logout());
-      handleLogin();
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isFetching) {
-      if (isError) {
-        if (AUTHENTICATION) {
-          dispatch(authActions.logout());
-          localStorage.removeItem("token");
-          handleLogin();
-        }
-      } else if (data) {
-        dispatch(
-          authActions.login({
-            token: token,
-            user_id: data.user,
-          })
-        );
-      }
-    }
-  }, [data, isError, isFetching]);
 
   const handleLogin = () => {
-    localStorage.setItem("autosubmit/api/redirect-path", location.pathname);
+    localStorage.setItem(
+      "autosubmit/api/redirect-path",
+      location.pathname + location.search
+    );
     navigate("/login");
   };
 
   const handleLogout = () => {
     dispatch(authActions.logout());
     localStorage.removeItem("token");
-    refetch();
+    dispatch(autosubmitApiV4.util.resetApiState());
+    navigate("/login");
   };
 
   return (
@@ -117,7 +90,7 @@ const AuthBadge = () => {
           className="btn btn-light rounded-full font-bold drop-shadow py-2 px-4 border"
           onClick={handleLogin}
         >
-          {isFetching ? <DotLoader /> : "Login"}
+          Login
         </button>
       )}
     </>
