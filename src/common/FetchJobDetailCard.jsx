@@ -61,32 +61,30 @@ const calcYPS = (chunkUnit, chunkSize) => {
  * @param {string} props.jobName - Job name to display in the card header
  * @returns {JSX.Element}
  */
-const FetchJobDetailCard = forwardRef(({ expid, jobName }, ref) => {
+const FetchJobDetailCard = forwardRef(({ expid, jobName, pollingInterval }, ref) => {
   const {
-    data: jobData,
+    currentData: jobData,
     isFetching: isJobDataFetching,
     isError: isJobDataError,
-    isUninitialized: isJobDataUninitialized,
     refetch: refetchJobData,
   } = autosubmitApiV4.endpoints.getJobDetails.useQuery({
     expid: expid,
     job_name: jobName,
-  });
+  }, { pollingInterval });
 
   const { data: jobParents, refetch: refetchJobParents } = autosubmitApiV4.endpoints.getJobParents.useQuery(
     {
       expid: expid,
       job_name: jobName,
       include_status: true,
-    },
-  );
+    }, { pollingInterval });
 
   const { data: jobChildren, refetch: refetchJobChildren } =
     autosubmitApiV4.endpoints.getJobChildren.useQuery({
       expid: expid,
       job_name: jobName,
       include_status: true,
-    });
+    }, { pollingInterval });
 
   useImperativeHandle(ref, () => ({
     refetch: () => {
@@ -190,7 +188,7 @@ const FetchJobDetailCard = forwardRef(({ expid, jobName }, ref) => {
     </Tooltip.Provider>
   ) : null;
 
-  if (isJobDataFetching || isJobDataUninitialized) {
+  if (isJobDataFetching && !jobData) {
     return (
       <div className="flex items-center justify-center bg-white">
         <div className="spinner-border dark:invert" role="status"></div>

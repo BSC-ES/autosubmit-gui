@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import useHierarchyTree from "../../hooks/useHierarchyTree";
 import { cn } from "../../services/utils";
 import SearchBar from "./SearchBar";
@@ -19,7 +19,7 @@ import StatusBadges from "./StatusBadges";
  *
  * @returns {JSX.Element} The directory node.
  */
-const TreeNode = ({ node, selectedKey, expandedNodes, forceExpanded, onNodeSelect, onNodeExpand }) => {
+const TreeNodeItem = ({ node, selectedKey, expandedNodes, forceExpanded, onNodeSelect, onNodeExpand }) => {
     const counters = node.diff_statuses_counters || {};
     const hasChildren = node.children?.length > 0;
     const isSelected = selectedKey === node.key;
@@ -31,10 +31,13 @@ const TreeNode = ({ node, selectedKey, expandedNodes, forceExpanded, onNodeSelec
                 {hasChildren ? (
                     <i
                         className={cn(
-                            "fa-solid fa-caret-down mr-1 cursor-pointer transition-transform duration-300 ease-in-out",
+                            "fa-solid fa-caret-down mr-1 cursor-pointer transition-transform duration-300 ease-in-out hover:text-primary-500",
                             !isExpanded && "-rotate-90",
                         )}
-                        onClick={() => onNodeExpand(node.key)}
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            onNodeExpand(node.key);
+                        }}
                     />
                 ) : (
                     <span className="fa-solid mr-1 opacity-0" />
@@ -68,7 +71,7 @@ const TreeNode = ({ node, selectedKey, expandedNodes, forceExpanded, onNodeSelec
             </div>
             {hasChildren && (
                 <div className={cn(
-                    "ml-6 grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out",
+                    "ml-6 grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-in-out",
                     !isExpanded
                         ? "grid-rows-[0fr] opacity-0"
                         : "grid-rows-[1fr] opacity-100",
@@ -76,7 +79,7 @@ const TreeNode = ({ node, selectedKey, expandedNodes, forceExpanded, onNodeSelec
                     <div className="min-h-0">
                         <ul className="flex flex-col my-0.5">
                             {node.children.map((child) => (
-                                <TreeNode
+                                <TreeNodeItem
                                     key={child.key}
                                     node={child}
                                     selectedKey={selectedKey}
@@ -130,29 +133,18 @@ const ToolbarButton = ({ collapse = false, onAllNodesExpand }) => {
  * @param {Object} props Component properties.
  * @param {(node: TreeNode|null) => void} props.onNodeSelect Callback invoked when a directory is selected, or with null when the selection is cleared.
  * @param {TreeNode|null} props.selectedNode Currently selected directory.
- * @param {TreeNode[]} props.jobsCategoryTreeData Category hierarchy data.
+ * @param {TreeNode[]} props.categoryTree Category hierarchy data.
  * @param {boolean} [props.isTreeFetching] Whether the hierarchy is loading.
- * @param {() => void} [props.refetchTree] Function used to refresh the hierarchy.
- * @param {React.Ref<{ refetchTree: () => void }>} ref Exposes the tree refresh method to the parent.
  *
  * @returns {JSX.Element} The hierarchy tree UI.
  */
-const HierarchyTree = forwardRef(function HierarchyTree(
-    { onNodeSelect, selectedNode, jobsCategoryTreeData, isTreeFetching, refetchTree },
-    ref,
-) {
+const HierarchyTree = ({ onNodeSelect, selectedNode, categoryTree, isTreeFetching }) => {
     const {
         treeNodes,
         expandedNodes,
         handleNodeExpand,
         handleAllNodesExpand
-    } = useHierarchyTree({ jobsCategoryTreeData });
-
-    useImperativeHandle(
-        ref,
-        () => ({ refetchTree }),
-        [refetchTree],
-    );
+    } = useHierarchyTree({ categoryTree });
 
     const [nameFilter, setNameFilter] = useState("");
     const [isFilterActive, setIsFilterActive] = useState(false);
@@ -218,7 +210,7 @@ const HierarchyTree = forwardRef(function HierarchyTree(
                         <ul className="w-fit min-w-full pr-6 text-sm flex flex-col gap-[0.35rem] py-1 font-thin text-neutral-800 font-helvetica">
                             {filteredTreeNodes?.length > 0 ? (
                                 filteredTreeNodes.map((node) => (
-                                    <TreeNode
+                                    <TreeNodeItem
                                         key={node.key}
                                         node={node}
                                         selectedKey={selectedNode?.key}
@@ -237,6 +229,6 @@ const HierarchyTree = forwardRef(function HierarchyTree(
             </div>
         </>
     );
-});
+};
 
 export default HierarchyTree;

@@ -17,7 +17,15 @@ import DragableSeparator from "../common/DragableSeparator";
 
 const DEFAULT_ITEMS_PER_PAGE = 100;
 const ITEMS_PER_PAGE_OPTIONS = [DEFAULT_ITEMS_PER_PAGE, 500, 1000];
-const BREADCRUMB_LEVELS = ["date", "member", "section"];
+const AS_HIERARCHY = ["date", "member", "section", "chunk"];
+const CLEARED_DIR = Object.fromEntries(AS_HIERARCHY.map((k) => [k, null]));
+const POLLING_INTERVAL = 5000;
+
+/** Creates the initial job selection state. */
+const createEmptySelection = () => ({
+  jobNames: new Set(),
+  lastClickedJob: null,
+});
 
 const ExperimentTree = () => {
   // Route, query-string and DOM references
@@ -33,33 +41,18 @@ const ExperimentTree = () => {
       route: `/experiment/${routeParams.expid}/tree`,
     },
   ]);
-  const [searchParams, setSearchParams] = useSearchParams({});
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const hierarchyTreeRef = useRef(null);
   const fetchJobDetailCardRef = useRef(null);
-
-  /** Creates the initial job selection state. */
-  const createEmptySelection = () => ({
-    jobNames: new Set(),
-    lastClickedJob: null,
-  });
-
-  /** Clear the last clicked job of a selection. */
-  const clearLastClickedJob = () => {
-    setSelection(prev => ({
-      ...prev,
-      lastClickedJob: null,
-    }));
-  };
 
 
   // Component state
   const [jobNameInput, setJobNameInput] = useState(searchParams.get("job_name") || "")
-  const [selectedDir, setSelectedDir] = useState(null);
-  const [selectedWrapper, setSelectedWrapper] = useState(null);
   const [activeMonitor, setActiveMonitor] = useState(false);
   const [isTreeExpanded, setIsTreeExpanded] = useState(true);
-  const [areWrappersExpanded, setAreWrappersExpanded] = useState(false);
+  const [areWrappersExpanded, setAreWrappersExpanded] = useState(
+    () => Boolean(searchParams.get("wrapper")),
+  );
   const [treeHeight, setTreeHeight] = useState(60);
   const [isResizingSections, setIsResizingSections] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -67,11 +60,52 @@ const ExperimentTree = () => {
   const [isResizingColumns, setIsResizingColumns] = useState(false);
   const [selection, setSelection] = useState(createEmptySelection);
   const [showRunsM, setShowRunsM] = useState(false);
+
   // TODO: Enable run selection once the API supports it again (#446)
   // const [selectedRun, setSelectedRun] = useState({
   //   run_id: null,
   //   created: null,
   // });
+
+
+  // Derived values from the URL
+  const jobName = searchParams.get("job_name") || undefined;
+  const wrapper = searchParams.get("wrapper") || undefined;
+  const currentPage = Number(searchParams.get("page") ?? 1);
+
+
+  /**
+   * Directory selected in the experiment tree, derived from the query string.
+   *
+   * Only `date`, `member`, `section` and `chunk` that are present in the URL are
+   * included. `"NA"` is kept because it is a meaningful value for the API
+   * (e.g. `member: "NA"` selects jobs without a member). `null` or missing
+   * values are omitted. `key` mirrors the key of the matching `TreeNode`, so
+   * the tree can highlight it.
+   *
+   * @returns {{
+   *   date: string,
+   *   member?: string,
+   *   section?: string,
+   *   chunk?: string,
+   *   key: string,
+   * }|null} The selected directory, or `null` if `date` is missing.
+   */
+  const selectedDir = useMemo(() => {
+    const dir = {};
+    AS_HIERARCHY.forEach((k) => {
+      const v = searchParams.get(k);
+      if (v) dir[k] = v;
+    });
+    if (!dir.date) return null;
+    const { date, member = "NA", section } = dir;
+    dir.key = section
+      ? `${date}-${member}-${section}`
+      : member !== "NA"
+        ? `${date}-${member}`
+        : date;
+    return dir;
+  }, [searchParams]);
 
   /**
    * Reads the selected status from the query string.
@@ -82,18 +116,6 @@ const ExperimentTree = () => {
   const status = useMemo(() => {
     const raw = searchParams.get("status")
     return JOB_STATUSES.includes(raw) ? raw : undefined
-  }, [searchParams])
-
-  /**
-   * Reads the current page from the query string.
-   * 
-   * Missing, non-numeric, or non-positive values fall back to page one.
-   *
-   * @returns {number} A valid page number starting at one.
-   */
-  const currentPage = useMemo(() => {
-    const page = parseInt(searchParams.get("page") || "1", 10)
-    return !Number.isFinite(page) || page <= 0 ? 1 : page
   }, [searchParams])
 
   /**
@@ -116,13 +138,10 @@ const ExperimentTree = () => {
     return size
   }, [searchParams])
 
-  const jobName = searchParams.get("job_name") || undefined;
-  const wrapper = searchParams.get("wrapper") || undefined;
-
 
   // Experiment data queries
   const {
-    data: jobsData,
+    currentData: jobsData,
     isFetching: isJobsFetching,
     isUninitialized: isJobsUninitialized,
     refetch: refetchJobs,
@@ -141,20 +160,49 @@ const ExperimentTree = () => {
       wrapper,
     },
     {
-      skip: !selectedDir && !wrapper,
-      pollingInterval: activeMonitor ? 5000 : 0,
+      skip: (!selectedDir && !wrapper) || !Number.isInteger(currentPage) || currentPage < 1,
+      pollingInterval: activeMonitor ? POLLING_INTERVAL : 0,
     },
   );
 
   const {
-    data: jobsCategoryTreeData,
+    currentData: jobsCategoryTreeData,
     isFetching: isTreeFetching,
     refetch: refetchTree,
   } = autosubmitApiV4.endpoints.getJobsCategoryTree.useQuery({
     expid: routeParams.expid,
   }, {
-    pollingInterval: activeMonitor ? 5000 : 0,
+    pollingInterval: activeMonitor ? POLLING_INTERVAL : 0,
   });
+
+
+  // Derived values from the fetched data
+  const categoryTree = jobsCategoryTreeData?.category_tree;
+  const wrapperTree = jobsCategoryTreeData?.wrapper_tree;
+  const totalItems = jobsData?.pagination?.total_items;
+  const pageItems = jobsData?.pagination?.page_items;
+  const totalPages = jobsData?.pagination?.total_pages;
+
+
+  // Derived values from both the URL and fetched data
+  /**
+   * Wrapper selected in the wrappers list, derived from the query string and
+   * the fetched wrapper tree.
+   *
+   * Its status counters come from `wrapperTree` and are empty until the tree
+   * is loaded or if the wrapper does not exist in it.
+   *
+   * @returns {{
+   *   name: string,
+   *   diff_statuses_counters: Object<string, number>,
+   * }|null} The selected wrapper, or `null` if no wrapper is in the URL.
+   */
+  const selectedWrapper = useMemo(
+    () => wrapper
+      ? { name: wrapper, diff_statuses_counters: wrapperTree?.[wrapper] ?? {} }
+      : null,
+    [wrapper, wrapperTree],
+  );
 
 
   // User actions
@@ -163,65 +211,56 @@ const ExperimentTree = () => {
     setActiveMonitor(!activeMonitor);
   };
 
-  /** Selects a directory. Wrapper-specific URL state is cleared. */
-  const handleDirSelect = (dir) => {
-    setSelectedDir(dir);
-    setSelectedWrapper(null);
-    const nextSearchParams = Object.fromEntries(searchParams.entries());
-    delete nextSearchParams.wrapper;
-    delete nextSearchParams.page;
-    setSearchParams(nextSearchParams);
+  /**
+   * Updates the query string, preserving every parameter not mentioned in `patch`.
+   * A `null`, `undefined` or empty value removes the parameter.
+   *
+   * @param {Object<string, string|number|null|undefined>} patch Parameters to set or remove.
+   * @param {boolean} [replace=false] Whether to replace the current history entry instead of pushing a new one.
+   */
+  const updateParams = (patch, replace = false) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      Object.entries(patch).forEach(([key, value]) => {
+        if (value == null || value === "") next.delete(key);
+        else next.set(key, String(value));
+      });
+      return next;
+    }, { replace });
   };
 
+  /** Selects a directory. Wrapper-specific URL state is cleared. */
+  const handleDirSelect = (dir) =>
+    updateParams({
+      ...CLEARED_DIR,
+      ...(dir && Object.fromEntries(AS_HIERARCHY.map((k) => [k, dir[k]]))),
+      wrapper: null,
+      page: dir ? 1 : null,
+    });
+
   /** Selects a wrapper. Directory-specific URL state is cleared. */
-  const handleWrapperSelect = (wrapper) => {
-    setSelectedDir(null);
-    setSelectedWrapper(wrapper);
-    const nextSearchParams = Object.fromEntries(searchParams.entries());
-    nextSearchParams.wrapper = wrapper.name;
-    delete nextSearchParams.date;
-    delete nextSearchParams.member;
-    delete nextSearchParams.section;
-    delete nextSearchParams.chunk;
-    delete nextSearchParams.page;
-    setSearchParams(nextSearchParams);
-  };
+  const handleWrapperSelect = (wrapper) =>
+    updateParams({
+      ...CLEARED_DIR,
+      wrapper: wrapper?.name,
+      page: wrapper ? 1 : null,
+    });
 
   /**
    * Changes just the current page in the query.
    *
    * @param {{selected: number}} event - Pagination event from `Paginator`.
    */
-  const handlePageClick = (e) => {
-    const selectedPage = e.selected
-    setSearchParams({
-      ...Object.fromEntries(searchParams.entries()),
-      page: selectedPage
-    })
-  }
+  const handlePageClick = (e) => updateParams({ page: e.selected });
 
   /** Applies the job-name input as a URL filter. */
-  const handleJobSearch = () => {
-    const nextSearchParams = Object.fromEntries(searchParams.entries());
-    const nextJobName = jobNameInput.trim();
-
-    if (nextJobName) {
-      nextSearchParams.job_name = nextJobName;
-    } else {
-      delete nextSearchParams.job_name;
-    }
-
-    nextSearchParams.page = "1";
-    setSearchParams(nextSearchParams);
-  }
+  const handleJobSearch = () =>
+    updateParams({ job_name: jobNameInput.trim(), page: selectedDir || wrapper ? 1 : null });
 
   /** Removes the job-name URL filter. */
   const handleClearJobSearch = () => {
     setJobNameInput("");
-    const nextSearchParams = Object.fromEntries(searchParams.entries());
-    delete nextSearchParams.job_name;
-    nextSearchParams.page = "1";
-    setSearchParams(nextSearchParams);
+    updateParams({ job_name: null, page: selectedDir || wrapper ? 1 : null });
   }
 
   /** Refreshes the category tree. */
@@ -230,14 +269,12 @@ const ExperimentTree = () => {
     if (!isJobsUninitialized) {
       refetchJobs();
     }
+    fetchJobDetailCardRef.current?.refetch();
   };
 
-  /** Opens or closes the "change status" modal and optionally refreshes its data. */
-  const toggleModal = (refresh = false) => {
+  /** Opens or closes the "change status" modal. */
+  const toggleModal = () => {
     setShowModal(!showModal);
-    if (refresh === true) {
-      handleRefetch();
-    }
   };
 
   // /** Change run selection. */
@@ -264,44 +301,32 @@ const ExperimentTree = () => {
 
   /** Moves the directory selection back to a breadcrumb level. */
   const handleBreadcrumbClick = (item) => {
-    const levels = BREADCRUMB_LEVELS;
     const selectedNode = { ...selectedDir };
-    const clickedLevel = levels.indexOf(item.key);
+    const clickedLevel = AS_HIERARCHY.indexOf(item.key);
 
-    levels.slice(clickedLevel + 1).forEach((level) => {
+    AS_HIERARCHY.slice(clickedLevel + 1).forEach((level) => {
       selectedNode[level] = "NA";
     });
     // API requires to explicitly set the chunk to "NA" for directories that are not chunks
     selectedNode.chunk = "NA"; // A previous breadcrumb will never be a chunk
     delete selectedNode.section; // Chunk and section are mutually exclusive
-    selectedNode.key = levels
-      .slice(0, clickedLevel + 1)
-      .map((level) => selectedNode[level])
-      .join("-");
-
     handleDirSelect(selectedNode);
   };
 
 
-  // Effects that react to fetched data or selection changes
-  /** Update the job detail card when the jobs are fetched. */
+  // Parameter safeguards
+  /**
+   * Checks whether the requested page is valid given the total pages
+   * returned by the API. If not, navigates back to the first page.
+   */
   useEffect(() => {
-    fetchJobDetailCardRef.current?.refetch();
-  }, [jobsData]);
-
-  /** Keep the selected wrapper object in sync with the URL and API response. */
-  useEffect(() => {
-    if (!wrapper) {
-      setSelectedWrapper(null);
-      return;
+    if (!Number.isInteger(currentPage) || currentPage < 1 || currentPage > (totalPages || Infinity)) {
+      updateParams({ page: 1 }, true);
     }
+  }, [currentPage, totalPages]);
 
-    setSelectedWrapper({
-      name: wrapper,
-      diff_statuses_counters: jobsCategoryTreeData?.wrapper_tree?.[wrapper] || {},
-    });
-  }, [jobsCategoryTreeData, wrapper]);
 
+  // Effects that react to fetched data or selection changes
   /**
    * Clears the current selection whenever the experiment context changes.
    */
@@ -311,20 +336,31 @@ const ExperimentTree = () => {
 
   /** Clears the last clicked job of a selection when the context changes. */
   useEffect(() => {
-    clearLastClickedJob();
-  }, [routeParams.expid, selectedDir, selectedWrapper, currentPage, pageSize, jobName]);
+    setSelection((prev) =>
+      !prev.lastClickedJob ? prev : { ...prev, lastClickedJob: null },
+    );
+  }, [selectedDir?.key, wrapper, currentPage, pageSize, jobName, status]);
+
+  /**
+   * Synchronizes the job name input with the currently applied value
+   * from the query string.
+   */
+  useEffect(() => {
+    setJobNameInput(jobName || "");
+  }, [jobName]);
 
 
   // Derived values for rendering
-  const areWrappersAvailable = Object.keys(jobsCategoryTreeData?.wrapper_tree ?? {}).length > 0;
-  const filteredJobs = jobsData?.jobs || [];
+  const areWrappersAvailable = Object.keys(wrapperTree ?? {}).length > 0;
+  const isJobsLoading = isJobsFetching && !jobsData;
+  const jobs = jobsData?.jobs || [];
   const etaPanel = activeMonitor ? (
     <ExperimentEtaPanel
       activeMonitor={activeMonitor}
       expid={routeParams.expid}
       pklData={jobsData}
-      sectionsTree={jobsCategoryTreeData?.category_tree || {}}
-      jobs={filteredJobs}
+      sectionsTree={categoryTree || {}}
+      jobs={jobs}
     />
   ) : null;
 
@@ -336,19 +372,19 @@ const ExperimentTree = () => {
     .filter(([, value]) => value != null && value !== "NA")
     .map(([key, value]) => ({ key, value }));
 
-  const totalItems = jobsData?.pagination?.total_items ?? 0;
-  const pageItems = jobsData?.pagination?.page_items ?? 0;
-  const totalPages = jobsData?.pagination?.total_pages ?? 1;
   const showPaginator = (selectedDir || selectedWrapper)
     && totalPages > 1
-    && pageItems > 0
-    && !isJobsFetching;
+    && !isJobsLoading;
 
-  const jobsCountLabel = !isJobsFetching ? (
-    <label className="ml-auto text-gray-500 text-sm">
+  const jobsCountLabel = 
+    <span className="ml-auto text-gray-500 text-sm">
       Showing <span className="font-semibold">{pageItems}</span> of <span className="font-bold">{totalItems || 0}</span> jobs
-    </label>
-  ) : null;
+    </span>
+  ;
+
+  const singleSelectedJobName = selection.jobNames.size === 1 ? [...selection.jobNames][0] : null;
+
+  const expandTree = isTreeExpanded || !areWrappersAvailable; // Safeguard to expand the tree if wrappers are not available
 
   return (
     <>
@@ -356,7 +392,7 @@ const ExperimentTree = () => {
         show={showRunsM}
         onHide={toggleShowRunsM}
         expid={routeParams.expid}
-        // onRunSelect={handleRunSelect} TODO: Enable run selection once the API supports it again (#446)
+      // onRunSelect={handleRunSelect} TODO: Enable run selection once the API supports it again (#446)
       />
       <div className="w-full flex flex-col gap-4 grow">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -419,7 +455,7 @@ const ExperimentTree = () => {
               const width = ((event.clientX - bounds.left) / bounds.width) * 100;
               setLeftColumnWidth(Math.min(50, Math.max(20, width)));
             }
-            if (isResizingSections && isTreeExpanded && areWrappersExpanded) {
+            if (isResizingSections && expandTree && areWrappersExpanded) {
               const height = ((event.clientY - bounds.top) / bounds.height) * 100;
               setTreeHeight(Math.min(80, Math.max(20, height)));
             }
@@ -440,7 +476,7 @@ const ExperimentTree = () => {
           >
             <section className={cn(
               "flex min-h-0 flex-col overflow-hidden rounded-lg border bg-white p-3 mb-1",
-              isTreeExpanded ? "h-[50vh] lg:[flex-grow:var(--tree-flex-grow)] lg:basis-0" : "h-auto lg:flex-none",
+              expandTree ? "h-[50vh] lg:[flex-grow:var(--tree-flex-grow)] lg:basis-0" : "h-auto lg:flex-none",
             )} style={{ "--tree-flex-grow": treeHeight }}>
               <button
                 type="button"
@@ -457,25 +493,24 @@ const ExperimentTree = () => {
                 {areWrappersAvailable && (
                   <i className={cn(
                     "fa-solid fa-angle-down text-xs transition-transform duration-200",
-                    isTreeExpanded && "rotate-180",
+                    expandTree && "rotate-180",
                   )} />
                 )}
               </button>
               <div className={cn(
                 "min-h-0 flex-1 flex-col pt-3",
-                isTreeExpanded ? "flex" : "hidden",
+                expandTree ? "flex" : "hidden",
               )}>
                 <HierarchyTree
-                  ref={hierarchyTreeRef}
-                  jobsCategoryTreeData={jobsCategoryTreeData}
-                  isTreeFetching={isTreeFetching}
-                  refetchTree={refetchTree}
                   onNodeSelect={handleDirSelect}
                   selectedNode={selectedDir}
+                  categoryTree={categoryTree}
+                  isTreeFetching={isTreeFetching}
+                  refetchTree={refetchTree}
                 />
               </div>
             </section>
-            {isTreeExpanded && areWrappersExpanded && (
+            {expandTree && areWrappersExpanded && (
               <div className="hidden lg:block">
                 <DragableSeparator setIsResizing={setIsResizingSections} orientation="vertical" />
               </div>
@@ -508,7 +543,7 @@ const ExperimentTree = () => {
                 }}
               >
                 <WrapperList
-                  wrapperTree={jobsCategoryTreeData?.wrapper_tree}
+                  wrapperTree={wrapperTree}
                   onWrapperSelect={handleWrapperSelect}
                   selectedWrapper={selectedWrapper}
                 />
@@ -570,7 +605,7 @@ const ExperimentTree = () => {
                   )}
                   {(selectedDir || selectedWrapper) && (
                     <>
-                      {isJobsFetching ? (
+                      {isJobsLoading ? (
                         <div className="absolute inset-0 flex items-center justify-center bg-white">
                           <div
                             className="spinner-border dark:invert"
@@ -580,7 +615,7 @@ const ExperimentTree = () => {
                       ) : (
                         <>
                           <JobList
-                            jobs={filteredJobs}
+                            jobs={jobs}
                             selection={selection}
                             onSelectionChange={setSelection}
                             tip={jobName && "You may want to remove the name filter"}
@@ -636,7 +671,7 @@ const ExperimentTree = () => {
                     ) : "Keys"
                     }
                   </p>
-                  {!isJobsFetching && jobsCountLabel}
+                  {!isJobsLoading && jobsCountLabel}
                 </div>
               )}
               {selectedWrapper && (
@@ -644,7 +679,7 @@ const ExperimentTree = () => {
                   <p className="m-0 flex items-center gap-1">
                     Wrappers <i className="fa-solid fa-chevron-right text-xs" /> {selectedWrapper.name}
                   </p>
-                  {!isJobsFetching && jobsCountLabel}
+                  {!isJobsLoading && jobsCountLabel}
                 </div>
               )}
             </div>
@@ -660,7 +695,7 @@ const ExperimentTree = () => {
         <BottomPanel
           title={
             selection.jobNames.size === 1
-              ? selection.jobNames.values().next().value
+              ? singleSelectedJobName
               : `${selection.jobNames.size} jobs selected`
           }
           onClose={() => setSelection(createEmptySelection())}
@@ -671,7 +706,8 @@ const ExperimentTree = () => {
               <FetchJobDetailCard
                 ref={fetchJobDetailCardRef}
                 expid={routeParams.expid}
-                jobName={selection.jobNames.values().next().value}
+                jobName={singleSelectedJobName}
+                pollingInterval={activeMonitor ? POLLING_INTERVAL : 0}
               />
             )}
 

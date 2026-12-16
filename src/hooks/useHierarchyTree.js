@@ -100,7 +100,7 @@ const buildTreeNodes = (treeData) =>
  * Builds the hierarchy tree and manages which nodes are expanded.
  *
  * @param {Object} params Hook parameters.
- * @param {Object|null} params.jobsCategoryTreeData Response containing `category_tree`.
+ * @param {Object|null} params.categoryTree Category hierarchy data.
  * @returns {{
  *   treeNodes: TreeNode[]|null,
  *   expandedNodes: Object<string, boolean>,
@@ -108,10 +108,10 @@ const buildTreeNodes = (treeData) =>
  *   handleAllNodesExpand: (expand: boolean) => void,
  * }} Tree data and expansion handlers.
  */
-const useHierarchyTree = ({ jobsCategoryTreeData }) => {
+const useHierarchyTree = ({ categoryTree }) => {
   const treeNodes = useMemo(
-    () => (jobsCategoryTreeData?.category_tree ? buildTreeNodes(jobsCategoryTreeData.category_tree) : null),
-    [jobsCategoryTreeData],
+    () => (categoryTree ? buildTreeNodes(categoryTree) : null),
+    [categoryTree],
   );
 
   const [expandedNodes, setExpandedNodes] = useState({});
