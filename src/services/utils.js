@@ -60,6 +60,9 @@ export const STATUS_STYLES = {
   "RUNNING": {
     badge: "badge-status-running"
   },
+  "NOT_COMPLETED": {
+    badge: "badge-status-not-completed"
+  },
   "COMPLETED": {
     badge: "badge-status-completed"
   },
@@ -123,4 +126,12 @@ export const parseLogPath = (logfile) => {
   const logPathSplit = logfile && logfile.length > 0 ? logfile.split("/") : [""];
   const logFileName = logPathSplit.pop();
   return logFileName;
+};
+
+export const calcRunTime = (start, end) => {
+  if (!start || !end) return "-";
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  const diffMs = endDate - startDate;
+  return diffMs / 1000; // return in seconds
 };

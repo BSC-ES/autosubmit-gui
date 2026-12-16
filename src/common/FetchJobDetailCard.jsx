@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { autosubmitApiV4 } from "../services/autosubmitApiV4";
+import { calcRunTime } from "../services/utils";
 import JobDetailCardLayout from "./JobDetailCardLayout";
 import * as Tooltip from "@radix-ui/react-tooltip";
 
@@ -40,14 +41,6 @@ const calculateChunkDates = (date, currentChunk, chunkUnit, chunkSize = 1) => {
   return [formatDate(startDate), formatDate(endDate)];
 };
 
-const calcRunTime = (start, end) => {
-  if (!start || !end) return "-";
-  const startDate = new Date(start);
-  const endDate = new Date(end);
-  const diffMs = endDate - startDate;
-  return diffMs / 1000; // return in seconds
-};
-
 const calcYPS = (chunkUnit, chunkSize) => {
   chunkSize = chunkSize * 1.0;
   if (chunkUnit === "year") {
@@ -68,31 +61,38 @@ const calcYPS = (chunkUnit, chunkSize) => {
  * @param {string} props.jobName - Job name to display in the card header
  * @returns {JSX.Element}
  */
-const FetchJobDetailCard = ({ expid, jobName }) => {
+const FetchJobDetailCard = forwardRef(({ expid, jobName, pollingInterval }, ref) => {
   const {
-    data: jobData,
+    currentData: jobData,
     isFetching: isJobDataFetching,
     isError: isJobDataError,
-    isUninitialized: isJobDataUninitialized,
+    refetch: refetchJobData,
   } = autosubmitApiV4.endpoints.getJobDetails.useQuery({
     expid: expid,
     job_name: jobName,
-  });
+  }, { pollingInterval });
 
-  const { data: jobParents } = autosubmitApiV4.endpoints.getJobParents.useQuery(
+  const { data: jobParents, refetch: refetchJobParents } = autosubmitApiV4.endpoints.getJobParents.useQuery(
     {
       expid: expid,
       job_name: jobName,
       include_status: true,
-    },
-  );
+    }, { pollingInterval });
 
-  const { data: jobChildren } =
+  const { data: jobChildren, refetch: refetchJobChildren } =
     autosubmitApiV4.endpoints.getJobChildren.useQuery({
       expid: expid,
       job_name: jobName,
       include_status: true,
-    });
+    }, { pollingInterval });
+
+  useImperativeHandle(ref, () => ({
+    refetch: () => {
+      refetchJobData();
+      refetchJobParents();
+      refetchJobChildren();
+    },
+  }));
 
   const [start_date, end_date] = useMemo(() => {
     if (!jobData) return ["-", "-"];
@@ -188,7 +188,7 @@ const FetchJobDetailCard = ({ expid, jobName }) => {
     </Tooltip.Provider>
   ) : null;
 
-  if (isJobDataFetching || isJobDataUninitialized) {
+  if (isJobDataFetching && !jobData) {
     return (
       <div className="flex items-center justify-center bg-white">
         <div className="spinner-border dark:invert" role="status"></div>
@@ -237,6 +237,8 @@ const FetchJobDetailCard = ({ expid, jobName }) => {
       wrapper={jobData.last_wrapper}
     />
   );
-};
+});
+
+FetchJobDetailCard.displayName = "FetchJobDetailCard";
 
 export default FetchJobDetailCard;
