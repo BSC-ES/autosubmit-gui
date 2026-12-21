@@ -36,7 +36,7 @@
     "react-hook-form": "^7.93.0",
     "react-redux": "^9.3.1",
     "react-router-dom": "^7.18.7",
-    "sass": "^1.109.0",
+    "sass": "^2.1.0",
     "showdown": "^2.1.0",
     "tailwind-merge": "^3.7.3"
   },
