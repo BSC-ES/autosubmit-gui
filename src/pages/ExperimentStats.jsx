@@ -285,7 +285,7 @@ const ExperimentStats = () => {
     return jobSections;
   }, [jobData]);
 
-  const { data, isFetching, isError } = useGetExperimentStatsQuery(
+  const { data, isFetching, isError, error } = useGetExperimentStatsQuery(
     {
       expid: routeParams.expid,
       section: searchParams.get("section") || "Any",
@@ -316,7 +316,8 @@ const ExperimentStats = () => {
       {(isError || data?.error) && (
         <span className="alert alert-danger rounded-2xl">
           <i className="fa-solid fa-triangle-exclamation me-2"></i>{" "}
-          {data?.error_message || "Unknown error"}
+          {(isError ? error?.data?.error_message : data?.error_message) ||
+            "Unknown error"}
         </span>
       )}
       <form
