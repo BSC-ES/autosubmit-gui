@@ -169,7 +169,7 @@ const ExperimentConfigurationCompare = ({
 const ExperimentConfigurationSelect = ({
   selectedRun,
   setSelectedRun,
-  config,
+  error,
   runs,
   isError,
 }) => {
@@ -197,7 +197,8 @@ const ExperimentConfigurationSelect = ({
       {isError && (
         <span className="text-red-600 text-sm px-4 py-2">
           <i className="fa-solid fa-triangle-exclamation me-2"></i>Error while
-          fetching configuration: {config?.error_message || "Unknown error"}
+          fetching configuration:{" "}
+          {error?.data?.error_message || "Unknown error"}
         </span>
       )}
     </>
@@ -233,6 +234,7 @@ const ExperimentConfigurationControl = ({ expid, runs }) => {
     data: configLeft,
     isFetching: isFetchingLeft,
     isError: isErrorLeft,
+    error: errorLeft,
   } = autosubmitApiV4.endpoints.getExperimentConfigurationMixed.useQuery(
     {
       expid: expid,
@@ -247,6 +249,7 @@ const ExperimentConfigurationControl = ({ expid, runs }) => {
     data: configRight,
     isFetching: isFetchingRight,
     isError: isErrorRight,
+    error: errorRight,
   } = autosubmitApiV4.endpoints.getExperimentConfigurationMixed.useQuery(
     {
       expid: expid,
@@ -333,7 +336,7 @@ const ExperimentConfigurationControl = ({ expid, runs }) => {
           <ExperimentConfigurationSelect
             selectedRun={selectedRunLeft}
             setSelectedRun={handleSelectChangeLeft}
-            config={configLeft}
+            error={errorLeft}
             runs={runs}
             isError={isErrorLeft}
           />
@@ -342,7 +345,7 @@ const ExperimentConfigurationControl = ({ expid, runs }) => {
           <ExperimentConfigurationSelect
             selectedRun={selectedRunRight}
             setSelectedRun={handleSelectChangeRight}
-            config={configRight}
+            error={errorRight}
             runs={runs}
             isError={isErrorRight}
           />
@@ -377,7 +380,7 @@ const ExperimentConfiguration = () => {
       route: `/experiment/${routeParams.expid}/config`,
     },
   ]);
-  const { data, isFetching, isError } =
+  const { data, isFetching, isError, error } =
     autosubmitApiV4.endpoints.getExperimentRuns.useQuery({
       expid: routeParams.expid,
     });
@@ -387,7 +390,7 @@ const ExperimentConfiguration = () => {
       {isError && (
         <span className="alert alert-danger rounded-2xl">
           <i className="fa-solid fa-triangle-exclamation me-2"></i>Error while
-          fetching run data: {data?.error_message || "Unknown error"}
+          fetching run data: {error?.data?.error_message || "Unknown error"}
         </span>
       )}
       {isFetching && (

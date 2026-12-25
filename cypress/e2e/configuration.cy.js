@@ -86,3 +86,102 @@ describe("configuration view", () => {
 
 }
 );
+
+describe("configuration view HTTP error management", () => {
+  const expid = "a000";
+
+  beforeEach(() => {
+    cy.byPassAuth();
+  });
+
+  it("shows the API error message when fetching runs fails", () => {
+    const runsErrorMessage = `Experiment with expid '${expid}' not found.`;
+
+    cy.intercept("GET", `/v4/experiments/${expid}/runs`, {
+      statusCode: 404,
+      body: {
+        error: true,
+        error_message: runsErrorMessage,
+      },
+    }).as("runsError");
+
+    cy.intercept("GET", `/v4/experiments/${expid}/filesystem-config`, {
+      statusCode: 404,
+      body: {
+        error: true,
+        error_message: `Filesystem config for '${expid}' not found.`,
+      },
+    }).as("fsConfigError");
+
+    cy.visit(`/experiment/${expid}/config`);
+
+    cy.wait("@runsError");
+    cy.wait("@fsConfigError");
+
+    cy.get(".alert-danger")
+      .should("be.visible")
+      .and("contain.text", `Error while fetching run data: ${runsErrorMessage}`);
+  });
+
+  it("shows the API error messages when fetching configurations fails", () => {
+    const fsErrorMessage = `Filesystem configuration for experiment '${expid}' not found.`;
+    const runErrorMessage = `Run data for experiment '${expid}' not found.`;
+
+    cy.intercept("GET", `/v4/experiments/${expid}/runs`, {
+      fixture: "api/v4/experiments/runs/minimal_run_list.json",
+    }).as("getRuns");
+
+    cy.intercept("GET", `/v4/experiments/${expid}/filesystem-config`, {
+      statusCode: 404,
+      body: {
+        error: true,
+        error_message: fsErrorMessage,
+      },
+    }).as("fsConfigError");
+
+    cy.intercept("GET", `/v4/experiments/${expid}/runs/3/config`, {
+      statusCode: 404,
+      body: {
+        error: true,
+        error_message: runErrorMessage,
+      },
+    }).as("runConfigError");
+
+    cy.visit(`/experiment/${expid}/config`);
+
+    cy.wait("@getRuns");
+    cy.wait("@fsConfigError");
+    cy.wait("@runConfigError");
+
+    cy.contains(`Error while fetching configuration: ${fsErrorMessage}`).should(
+      "be.visible",
+    );
+    cy.contains(`Error while fetching configuration: ${runErrorMessage}`).should(
+      "be.visible",
+    );
+  });
+
+  it("falls back to Unknown error when no error_message is provided", () => {
+    cy.intercept("GET", `/v4/experiments/${expid}/runs`, {
+      statusCode: 500,
+      body: {},
+    }).as("runsServerError");
+
+    cy.intercept("GET", `/v4/experiments/${expid}/filesystem-config`, {
+      statusCode: 500,
+      body: {},
+    }).as("fsConfigServerError");
+
+    cy.visit(`/experiment/${expid}/config`);
+
+    cy.wait("@runsServerError");
+    cy.wait("@fsConfigServerError");
+
+    cy.get(".alert-danger")
+      .should("be.visible")
+      .and("contain.text", "Error while fetching run data: Unknown error");
+    cy.contains("Error while fetching configuration: Unknown error").should(
+      "be.visible",
+    );
+  });
+});
